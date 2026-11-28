@@ -1,0 +1,34 @@
+name: Orders Service CI/CD
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'microservices/src/orders/**'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+
+      - name: Install dependencies
+        working-directory: microservices/src/orders
+        run: npm install
+
+      - name: Build Docker image
+        run: docker build -t orders:${{ github.sha }} microservices/src/orders
+
+      - name: Push to registry
+        run: |
+          echo "secrets.REGISTRYPASSWORD"|dockerlogin-u"{{ secrets.REGISTRY_USER }}" --password-stdin
+          docker tag orders:github.shamyregistry/orders:{{ github.sha }}
+          docker push myregistry/orders:${{ github.sha }}
+
+      # TODO: wire kubectl apply once cluster access is sorted
