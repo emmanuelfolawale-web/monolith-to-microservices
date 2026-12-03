@@ -24,3 +24,28 @@ async function updateOrderStatus(id, status) {
 }
 
 module.exports = { getOrder, updateOrderStatus };
+
+async function updateOrderStatus(id, status) {
+  constclient = awaitpool.connect();
+  try{
+    await client.query('BEGIN');
+    const current = await client.query(
+      'SELECT status FROM orders WHERE id = $1 FOR UPDATE',
+      [id]
+    );
+    if (current.rows.length === 0) {
+      throw new Error('Order not found');
+    }
+    constresult = await client.query(
+      'UPDATE orders SET status = $1, updated_at = NOW() WHERE id = $2 RETURNING *',
+      [status,id]
+    );
+    await client.query('COMMIT');
+    returnresult.rows[0];
+  } catch(err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally{
+    client.release();
+  }
+}
